@@ -14,11 +14,7 @@ class OAuthController extends Controller
 
     public function connect(string $source, InstallRequest $request)
     {
-        $result = $this->manager->driver($source)->install(new InstallData(
-            storeId: $request->input('store_id'),
-            type: $request->input('type'),
-            payload: $request->validated()
-        ));
+        $result = $this->manager->driver($source)->install($request);
 
         if($result->data['type'] === 'uri') {
             $url = $result->data["result"]['url'] ?? '';
@@ -32,10 +28,10 @@ class OAuthController extends Controller
         ]);
     }
 
-    public function callback(string $source, Request $request)
+    public function callback(string $source, request $request)
     {
         $result = $this->manager->driver($source)->handleCallback($request);
-
+dd($result);
         return response()->json([
             'message' => 'Connected',
             'data' => [

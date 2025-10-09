@@ -9,7 +9,7 @@ return new class extends Migration {
     {
         Schema::create('ecom_connections', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignId('organization_id')->nullable()->constrained('organizations')->nullOnDelete();
             $table->string('source'); // shopify|woocommerce|magento|wix
             $table->string('external_shop_id')->index();
             $table->string('name')->nullable();
@@ -25,7 +25,7 @@ return new class extends Migration {
             $table->timestamp('revoked_at')->nullable();
             $table->timestamps();
 
-            $table->unique(['source','external_shop_id']);
+            $table->unique(['external_shop_id']);
         });
     }
 

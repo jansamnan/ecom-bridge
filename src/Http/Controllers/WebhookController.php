@@ -11,14 +11,14 @@ class WebhookController extends Controller
 {
     public function __construct(protected EcomBridgeManager $manager) {}
 
-    public function handle(string $source, Request $request)
+    public function handle(string $source, string $topic, Request $request)
     {
         $driver = $this->manager->driver($source);
         $valid = $driver->verifyWebhook($request);
 
         DB::table('ecom_webhook_logs')->insert([
             'source' => $source,
-            'topic' => $request->header('X-Topic') ?? $request->query('topic'),
+            'topic' => $topic,
             'connection_id' => $request->query('connection_id'),
             'signature_valid' => $valid ? 'yes' : 'no',
             'headers' => json_encode($request->headers->all()),

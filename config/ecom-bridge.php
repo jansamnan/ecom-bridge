@@ -43,6 +43,7 @@ return [
             'app_secret' => env('WIX_APP_SECRET'),
             'scopes' => env('WIX_SCOPES', 'ecommerce.read ecom.orders.read'),
             'redirect' => env('WIX_REDIRECT', '/api/ecom-bridge/wix/callback'),
+            'webhooks_public_key' => env('WIX_WEBHOOKS_PUBLIC_KEY'),
         ],
     ],
 
@@ -59,8 +60,8 @@ return [
     |--------------------------------------------------------------------------
     */
     'route' => [
-        'prefix' => 'api/ecom-bridge',
-        'middleware' => ['api'],
+        'prefix' => 'ecom-bridge',
+        'middleware' => ['web'],
     ],
     'models' => [
         'connection' => \Selomic\EcomBridge\Models\EcomConnection::class,

@@ -74,13 +74,12 @@ trait OAuth
         $shopData = $apiAuth->shop();
         if (!$shopData) return Result::error(['shop' => ['Unable to fetch shop data']], 502);
 
-        event(new \Selomic\EcomBridge\Events\HandleCallback('shopify', [
-            'shop' => $shop,
-            'token' => $token,
-            'result' => $shopData,
-        ]));
+        event(new \Selomic\EcomBridge\Events\HandleCallback(
+            'shopify',
+            ['shop_id' => $shopData['id'], "token" => $token, 'properties' => $shopData]
+        ));
 
-        if($topics = $this->config['webhooks']['shopify'] ?? []) {
+        if ($topics = $this->config['webhooks']['shopify'] ?? []) {
             if (empty($topics)) {
                 foreach ($topics as $topic) {
                     $webhooks[] = [
@@ -93,7 +92,31 @@ trait OAuth
             }
         }
 
+        $modelClass = \Selomic\EcomBridge\Support\ModelResolver::connectionModel();
+        $existing = $modelClass::query()->where('external_shop_id', $shopData['id'])->first();
 
+        if ($existing) return Result::error(['shop' => ['This shop is already connected with another account']], 409);
+
+        $storeId = Cache::pull("connect_store_id:{$shop}");
+        // Persist connection like before (encrypted via casts)
+        /** @var \Selomic\EcomBridge\Models\EcomConnection $model */
+        $connection = $modelClass::query()->updateOrCreate(
+            ['id' => $storeId],
+            [
+                'name'             => $siteInfo['displayName'] ?? 'Wix Site',
+                'domain'           => $siteInfo['url'] ?? null,
+                'access_token'     => $token,
+                'refresh_token'    => null,
+                'token_type'       => 'bearer',
+                'token_expires_at' =>  null,
+                'scopes'           => explode(' ', (string)config('ecom-bridge.drivers.shopify.scopes')),
+                'meta'             => ['shop_id' => $shopData['id'], "token" => $token, 'properties' => $shopData],
+                'status'           => 'connected',
+                'connected_at'     => now(),
+                'source' => 'wix',
+                'external_shop_id' => $instanceId
+            ]
+        );
         // $existing = $this->stores->findByShopId((string)$shopData['id']);
         // if ($existing) return Result::error(['shop' => ['This shop is already connected with another account']], 409);
 
